@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101216">
+  <meta name="description" content="Jarvis Desmos: a clean graphing calculator with a built-in math tutor.">
+  <title>Jarvis Desmos</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Jarvis Desmos home">
+        <span class="brand-mark">J</span>
+        <span>JARVIS <b>DESMOS</b></span>
+      </a>
+      <div class="topbar-right">
+        <span class="status-dot"></span><span class="status-label">GRAPHING CALCULATOR</span>
+        <button id="themeToggle" class="icon-button" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel expressions-panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">WORKSPACE</span><h1>Expressions</h1></div>
+          <button id="addExpression" class="add-button" aria-label="Add expression">+</button>
+        </div>
+        <div id="expressionList" class="expression-list"></div>
+        <button id="addExpressionBottom" class="add-row"><span>＋</span> Add expression</button>
+        <div class="expression-hint">Examples: <code>x^2</code>, <code>2x + 3</code>, <code>sin(x)</code></div>
+        <div class="panel-divider"></div>
+        <div class="tools-title">QUICK TOOLS</div>
+        <div class="quick-tools">
+          <button data-insert="sin(x)" class="tool-chip">sin(x)</button>
+          <button data-insert="cos(x)" class="tool-chip">cos(x)</button>
+          <button data-insert="sqrt(x)" class="tool-chip">√x</button>
+          <button data-insert="abs(x)" class="tool-chip">|x|</button>
+          <button data-insert="x^2" class="tool-chip">x²</button>
+          <button data-insert="1/x" class="tool-chip">1/x</button>
+        </div>
+      </aside>
+
+      <section class="graph-area">
+        <div class="graph-toolbar">
+          <div><span class="eyebrow">LIVE PLOT</span><strong>Graph</strong></div>
+          <div class="graph-actions">
+            <button id="zoomOut" class="small-button" aria-label="Zoom out">−</button>
+            <button id="zoomIn" class="small-button" aria-label="Zoom in">+</button>
+            <button id="resetView" class="small-button reset-button">Reset view</button>
+          </div>
+        </div>
+        <div class="graph-wrap">
+          <canvas id="graph" aria-label="Interactive graph"></canvas>
+          <div class="graph-coordinates" id="coordinates">x: 0.00 · y: 0.00</div>
+          <div class="graph-help">Scroll to zoom · Drag to move</div>
+        </div>
+        <div class="graph-footer"><span><i class="legend-dot"></i> Function plots</span><span id="plotCount">1 expression</span></div>
+      </section>
+    </main>
+
+    <section class="calculator panel">
+      <div class="calc-heading"><div><span class="eyebrow">BUILT-IN</span><h2>Scientific calculator</h2></div><span class="calc-note">Keyboard supported</span></div>
+      <div class="calc-display"><div id="calcExpression" class="calc-expression">0</div><div id="calcResult" class="calc-result">Ready</div></div>
+      <div class="calc-keys" id="calcKeys">
+        <button data-value="sin(">sin</button><button data-value="cos(">cos</button><button data-value="tan(">tan</button><button data-value="sqrt(">√</button><button class="key-clear" data-action="clear">AC</button>
+        <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button data-value="/">÷</button><button data-value="(">(</button>
+        <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button data-value="*">×</button><button data-value=")">)</button>
+        <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button data-value="-">−</button><button data-action="backspace">⌫</button>
+        <button data-value="0">0</button><button data-value=".">.</button><button data-value="^">xʸ</button><button data-value="+">+</button><button class="key-equals" data-action="equals">=</button>
+      </div>
+    </section>
+  </div>
+
+  <button id="tutorLauncher" class="tutor-launcher" aria-label="Open Jarvis math tutor"><span class="tutor-orb">✦</span><span>Jarvis Tutor</span></button>
+  <section id="tutorPanel" class="tutor-panel" aria-label="Jarvis math tutor" hidden>
+    <div class="tutor-header"><div class="tutor-avatar">J</div><div><strong>Jarvis Tutor</strong><small>Math help · powered by Cloudflare AI when configured</small></div><button id="closeTutor" class="icon-button" aria-label="Close tutor">×</button></div>
+    <div class="tutor-notice">Ask for an explanation or a worked example. This assistant is visible and is not part of the graphing calculator itself.</div>
+    <div id="chatMessages" class="chat-messages"><div class="chat-bubble assistant">Hey! I can explain graphing, equations, functions, and calculator steps. What are you working on?</div></div>
+    <form id="chatForm" class="chat-form"><input id="chatInput" autocomplete="off" placeholder="Ask a math question..." aria-label="Ask a math question"><button type="submit" aria-label="Send message">↑</button></form>
+    <div class="chat-footnote">Check each step and make sure you understand it.</div>
+  </section>
+  <script src="./app.js"></script>
+</body>
+</html>
