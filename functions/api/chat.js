@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
         { role: "system", content: "You are Jarvis, a patient high-school math tutor. Explain math clearly in short steps, use simple language, show the reasoning, and help the student understand rather than merely dumping an answer. For non-math requests, politely say you focus on math. Do not claim to be a human or a teacher." },
         { role: "user", content: message }
       ],
-      max_tokens: 650
+      max_tokens: 1000
     });
 
     const reply = result?.response || result?.choices?.[0]?.message?.content || result?.result?.response;
