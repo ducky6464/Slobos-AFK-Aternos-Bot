@@ -5,7 +5,7 @@ export async function onRequestPost({ request, env }) {
     if (!message) return Response.json({ error: "Enter a question first." }, { status: 400 });
     if (!env.AI) return Response.json({ error: "AI binding is not configured on this deployment." }, { status: 503 });
 
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
       messages: [
         { role: "system", content: "You are Jarvis, a patient high-school math tutor. Explain math clearly in short steps, use simple language, show the reasoning, and help the student understand rather than merely dumping an answer. For non-math requests, politely say you focus on math. Do not claim to be a human or a teacher." },
         { role: "user", content: message }
