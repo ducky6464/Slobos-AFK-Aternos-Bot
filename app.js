@@ -82,7 +82,30 @@
     ctx.fillStyle=document.documentElement.classList.contains("light")?"#667085":"#929bad";ctx.font="10px ui-monospace,monospace";
     for(let x=Math.ceil((-ox)/(step*scale))*step;x*scale+ox<w/1;x+=step){if(x*scale+ox>=0)ctx.fillText(String(x),x*scale+ox+3,Math.min(h-5,Math.max(12,oy+13)));}
     for(let y=Math.ceil((-oy)/(step*scale))*step;y*scale+oy<h;y+=step){if(y*scale+oy>=0)ctx.fillText(String(-y),Math.min(w-18,Math.max(4,ox+5)),y*scale+oy-4);}
-    expressions.forEach(e=>{const source=graphSource(e.value);if(!source)return;ctx.beginPath();ctx.strokeStyle=e.color;ctx.lineWidth=2.2;let started=false;for(let px=0;px<w;px+=2){const x=(px-ox)/scale;let y;try{y=parse(source,x);}catch{started=false;continue;}const py=oy-y*scale;if(!Number.isFinite(py)||Math.abs(py)>h*5){started=false;continue;}if(!started){ctx.moveTo(px,py);started=true;}else ctx.lineTo(px,py);}ctx.stroke();});
+    expressions.forEach(e=>{
+      const raw=String(e.value||"").trim().replace(/[−]/g,"-");
+      if(!raw)return;
+      // x = constant is a vertical line, not a y=f(x) curve.
+      const vertical=raw.match(/^x\\s*=\\s*(.+)$/i);
+      if(vertical){
+        try{
+          const xValue=parse(vertical[1],0), px=ox+xValue*scale;
+          if(Number.isFinite(px)&&px>=0&&px<=w){ctx.beginPath();ctx.strokeStyle=e.color;ctx.lineWidth=2.2;ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();}
+        }catch{}
+        return;
+      }
+      const source=graphSource(raw);
+      ctx.beginPath();ctx.strokeStyle=e.color;ctx.lineWidth=2.2;
+      let started=false;
+      for(let px=0;px<w;px+=2){
+        const x=(px-ox)/scale;let y;
+        try{y=parse(source,x);}catch{started=false;continue;}
+        const py=oy-y*scale;
+        if(!Number.isFinite(py)||Math.abs(py)>h*5){started=false;continue;}
+        if(!started){ctx.moveTo(px,py);started=true;}else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    });
   }
   function addCalc(value){calc+=value;$("#calcExpression").textContent=calc||"0";$("#calcResult").textContent=""; }
   function calculate(){try{const v=parse(calc.replace(/×/g,"*").replace(/÷/g,"/"));$("#calcResult").textContent=Number.isFinite(v)?String(Number(v.toFixed(10))):"Undefined";}catch(e){$("#calcResult").textContent=e.message;}}
