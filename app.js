@@ -91,6 +91,36 @@
   $("#themeToggle").addEventListener("click",()=>{document.documentElement.classList.toggle("light");draw();});
   const tutor=$("#tutorPanel");$("#tutorLauncher").addEventListener("click",()=>{tutor.hidden=!tutor.hidden;$("#chatInput").focus();});$("#closeTutor").addEventListener("click",()=>tutor.hidden=true);
   function bubble(text,who){const el=document.createElement("div");el.className="chat-bubble "+who;el.textContent=text;$("#chatMessages").append(el);$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;return el;}
-  $("#chatForm").addEventListener("submit",async e=>{e.preventDefault();const input=$("#chatInput"),q=input.value.trim();if(!q)return;input.value="";bubble(q,"user");const pending=bubble("Thinking…","assistant");try{const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})});const data=await res.json().catch(()=>({}));if(!res.ok){pending.textContent="Tutor error: "+(data.error||("HTTP "+res.status));return;}pending.textContent=data.reply||"The AI returned an empty response. Try again.";}catch(error){pending.textContent="Connection error: "+(error?.message||"Could not reach the tutor service.");}});
+  const chatHistory = [
+    { role: "assistant", content: "Hey! I can explain graphing, equations, functions, and calculator steps. What are you working on?" }
+  ];
+  $("#chatForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const input = $("#chatInput"), q = input.value.trim();
+    if (!q) return;
+    input.value = "";
+    bubble(q, "user");
+    chatHistory.push({ role: "user", content: q });
+    const pending = bubble("Thinking…", "assistant");
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: chatHistory.slice(-12) })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        pending.textContent = "Tutor error: " + (data.error || ("HTTP " + res.status));
+        chatHistory.pop();
+        return;
+      }
+      const answer = String(data.reply || "The AI returned an empty response. Try again.").trim();
+      pending.textContent = answer;
+      chatHistory.push({ role: "assistant", content: answer });
+    } catch (error) {
+      pending.textContent = "Connection error: " + (error?.message || "Could not reach the tutor service.");
+      chatHistory.pop();
+    }
+  });
   window.addEventListener("resize",resize);renderExpressions();resize();
 })();
