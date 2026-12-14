@@ -82,6 +82,9 @@
   }
   function addCalc(value){calc+=value;$("#calcExpression").textContent=calc||"0";$("#calcResult").textContent=""; }
   function calculate(){try{const v=parse(calc.replace(/×/g,"*").replace(/÷/g,"/"));$("#calcResult").textContent=Number.isFinite(v)?String(Number(v.toFixed(10))):"Undefined";}catch(e){$("#calcResult").textContent=e.message;}}
+  document.querySelector(".calc-clear").addEventListener("click",()=>{calc="";$("#calcExpression").textContent="0";$("#calcResult").textContent="Ready";});
+  document.querySelectorAll(".calc-tab").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll(".calc-tab").forEach(t=>t.classList.remove("active"));tab.classList.add("active");}));
+  document.querySelector(".calc-angle").addEventListener("click",e=>{e.currentTarget.textContent=e.currentTarget.textContent.startsWith("RAD")?"DEG ▾":"RAD ▾";});
   $("#calcKeys").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.action==="clear"){calc="";$("#calcExpression").textContent="0";$("#calcResult").textContent="Ready";}else if(b.dataset.action==="backspace"){calc=calc.slice(0,-1);$("#calcExpression").textContent=calc||"0";}else if(b.dataset.action==="equals")calculate();else addCalc(b.dataset.value);});
   $("#addExpression").addEventListener("click",()=>addExpression());$("#addExpressionBottom").addEventListener("click",()=>addExpression());
   document.querySelectorAll("[data-insert]").forEach(b=>b.addEventListener("click",()=>addExpression(b.dataset.insert)));
