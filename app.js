@@ -91,16 +91,6 @@
   $("#themeToggle").addEventListener("click",()=>{document.documentElement.classList.toggle("light");draw();});
   const tutor=$("#tutorPanel");$("#tutorLauncher").addEventListener("click",()=>{tutor.hidden=!tutor.hidden;$("#chatInput").focus();});$("#closeTutor").addEventListener("click",()=>tutor.hidden=true);
   function bubble(text,who){const el=document.createElement("div");el.className="chat-bubble "+who;el.textContent=text;$("#chatMessages").append(el);$("#chatMessages").scrollTop=$("#chatMessages").scrollHeight;return el;}
-  function localTutor(q){
-    const s=q.trim();const linear=s.match(/^\s*(-?\d*\.?\d*)\s*x\s*([+-])\s*(\d+(?:\.\d+)?)\s*=\s*(-?\d+(?:\.\d+)?)\s*$/i);
-    if(linear){const a=linear[1]===""||linear[1]==="-"?(linear[1]==="-"?-1:1):Number(linear[1]),b=Number(linear[3])*(linear[2]==="-"?-1:1),c=Number(linear[4]),x=(c-b)/a;return "Let's solve it step by step:\n\n"+a+"x "+(b<0?"− "+Math.abs(b):"+ "+b)+" = "+c+"\nSubtract "+b+" from both sides: "+a+"x = "+(c-b)+"\nDivide both sides by "+a+":\nx = "+Number(x.toFixed(8))+"\n\nCheck by substituting the value back into the original equation.";}
-    if(/slope|gradient/i.test(s))return "Slope measures how much y changes when x increases. Use m = (y₂ − y₁) / (x₂ − x₁). Pick two points on the line, subtract the y-values, then divide by the difference in x-values.";
-    if(/graph|plot|parabola/i.test(s))return "To graph a function, enter it in the Expressions panel using x. For example, y = x² can be entered as x^2. The graph updates as you type. Use the mouse wheel to zoom and drag to move.";
-    if(/factor/i.test(s))return "Factoring means rewriting an expression as a product. For example, x² + 5x + 6 becomes (x + 2)(x + 3), because 2 × 3 = 6 and 2 + 3 = 5.";
-    const eq=s.match(/^\s*(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)\s*\??\s*$/);
-    if(eq){try{return "The result is "+parse(eq[1]+eq[2]+eq[3])+".";}catch{}}
-    return "I can explain this topic, but the AI service is not connected yet. Try asking about slope, graphing, factoring, or a simple linear equation such as 2x + 3 = 11. The built-in graph and calculator work without the AI service.";
-  }
   $("#chatForm").addEventListener("submit",async e=>{e.preventDefault();const input=$("#chatInput"),q=input.value.trim();if(!q)return;input.value="";bubble(q,"user");const pending=bubble("Thinking…","assistant");try{const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q})});const data=await res.json().catch(()=>({}));if(!res.ok){pending.textContent="Tutor error: "+(data.error||("HTTP "+res.status));return;}pending.textContent=data.reply||"The AI returned an empty response. Try again.";}catch(error){pending.textContent="Connection error: "+(error?.message||"Could not reach the tutor service.");}});
   window.addEventListener("resize",resize);renderExpressions();resize();
 })();
