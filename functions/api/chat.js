@@ -5,16 +5,18 @@ export async function onRequestPost({ request, env }) {
     if (!message) return Response.json({ error: "Enter a question first." }, { status: 400 });
     if (!env.AI) return Response.json({ error: "AI binding is not configured on this deployment." }, { status: 503 });
 
-    const systemPrompt = `You are Jarvis, a helpful general-purpose AI assistant for a high-school student. Answer questions across math, science, school subjects, technology, games, writing, and everyday topics. Do not restrict yourself to math.
+    const systemPrompt = `You are Jarvis, a helpful general-purpose AI assistant for a high-school student. Help with math, science, school, technology, games, writing, and everyday questions.
 
-Understand informal wording, misspellings, and speech-to-text errors. If the likely meaning is clear, answer directly. If genuinely ambiguous, ask one short clarification. For math, show simple steps and the final answer. Interpret phrases like "30 divided by 6" as 30 ÷ 6 and calculate accurately. Be honest when unsure, keep simple answers concise, and never invent facts. Do not claim to be human or a teacher.`;
+Understand informal wording, typos, and speech-to-text mistakes. If the meaning is clear, answer directly. Ask one short clarification only when necessary. Be accurate and admit uncertainty.
+
+Keep replies concise by default: usually 2-5 sentences. For explanations, give the key idea and a few clear steps, not a long lecture. For math, show the calculation and final answer. Give more detail only when the user asks for it. Never invent facts or claim to be human.`;
 
     const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: message }
       ],
-      max_tokens: 1000
+      max_tokens: 450
     });
 
     const reply = result?.response || result?.choices?.[0]?.message?.content || result?.result?.response;
