@@ -7,22 +7,26 @@
   let calc = "";
 
   function tokenize(source) {
-    const s = source.replace(/\s+/g, "").replace(/π/g, "pi");
+    const s = source.replace(/\s+/g, "").replace(/π/g, "pi").replace(/×/g, "*").replace(/÷/g, "/");
     const raw = s.match(/(?:\d+(?:\.\d*)?|\.\d+)|[a-zA-Z_]+|[()+\-*/^,]/g);
-    if (!raw || raw.join("") !== s) throw Error("Check the expression syntax.");
+    if (!raw || raw.join("") !== s) throw Error("Use numbers, x, parentheses, and standard math operators.");
     const out = [];
     for (let i = 0; i < raw.length; i++) {
       const t = raw[i], prev = out[out.length - 1];
-      if (prev && (prev.type === "number" || prev.type === "variable" || prev.type === "right" || prev.type === "constant") &&
-          (/^(?:\d|\.|[a-zA-Z_(])/.test(t))) out.push({ type: "op", value: "*" });
+      if (prev && ["number","variable","right","constant"].includes(prev.type) && /^(?:\d|\.|[a-zA-Z_(])/.test(t)) out.push({ type: "op", value: "*" });
       if (/^(?:\d|\.)/.test(t)) out.push({ type: "number", value: Number(t) });
-      else if (/^[a-zA-Z_]+$/.test(t)) out.push({ type: ["x"].includes(t) ? "variable" : ["pi","e"].includes(t) ? "constant" : "name", value: t });
+      else if (/^[a-zA-Z_]+$/.test(t)) out.push({ type: t === "x" ? "variable" : ["pi","e"].includes(t) ? "constant" : "name", value: t });
       else if (t === "(") out.push({ type: "left", value: t });
       else if (t === ")") out.push({ type: "right", value: t });
       else if (t === ",") out.push({ type: "comma", value: t });
       else out.push({ type: "op", value: t });
     }
     return out;
+  }
+  function graphSource(source) {
+    let s = String(source || "").trim().replace(/[−]/g, "-");
+    s = s.replace(/^(?:y|f\s*\(\s*x\s*\)|[a-z]\s*\(\s*x\s*\))\s*=/i, "");
+    return s.trim();
   }
   function parse(source, xValue = 0) {
     const ts = tokenize(source); let p = 0;
@@ -32,28 +36,28 @@
       if (t.type === "number") return t.value;
       if (t.type === "variable") return xValue;
       if (t.type === "constant") return t.value === "pi" ? Math.PI : Math.E;
-      if (t.type === "op" && (t.value === "+" || t.value === "-")) { const v = primary(); return t.value === "-" ? -v : v; }
       if (t.type === "left") { const v = expression(); if (!peek() || take().type !== "right") throw Error("Missing closing parenthesis."); return v; }
       if (t.type === "name") {
-        if (!peek() || take().type !== "left") throw Error("Unknown name: " + t.value);
+        if (!peek() || take().type !== "left") throw Error("Put parentheses after " + t.value + ".");
         const a = expression(); if (!peek() || take().type !== "right") throw Error("Missing closing parenthesis.");
-        const fn = {sin:Math.sin,cos:Math.cos,tan:Math.tan,sqrt:Math.sqrt,abs:Math.abs,log:Math.log,ln:Math.log,exp:Math.exp,floor:Math.floor,ceil:Math.ceil};
+        const fn = {sin:Math.sin,cos:Math.cos,tan:Math.tan,sqrt:Math.sqrt,abs:Math.abs,log:Math.log10,ln:Math.log,exp:Math.exp,floor:Math.floor,ceil:Math.ceil};
         if (!fn[t.value]) throw Error("Unsupported function: " + t.value);
         return fn[t.value](a);
       }
-      throw Error("Unexpected token.");
+      throw Error("Check the expression.");
     }
-    function power() { let a = primary(); if (peek()?.value === "^") { take(); a = Math.pow(a, power()); } return a; }
-    function term() { let a = power(); while (peek()?.value === "*" || peek()?.value === "/") { const op = take().value, b = power(); a = op === "*" ? a*b : a/b; } return a; }
+    function unary() { if (peek()?.value === "+" || peek()?.value === "-") { const op = take().value, v = unary(); return op === "-" ? -v : v; } return power(); }
+    function power() { const a = primary(); if (peek()?.value === "^") { take(); return Math.pow(a, unary()); } return a; }
+    function term() { let a = unary(); while (["*","/"].includes(peek()?.value)) { const op = take().value, b = unary(); a = op === "*" ? a*b : a/b; } return a; }
     function expression() { let a = term(); while (peek()?.value === "+" || peek()?.value === "-") { const op = take().value, b = term(); a = op === "+" ? a+b : a-b; } return a; }
-    const result = expression(); if (p !== ts.length) throw Error("Unexpected extra input."); return result;
+    const result = expression(); if (p !== ts.length) throw Error("Check the expression."); return result;
   }
   function renderExpressions() {
     $("#expressionList").innerHTML = "";
     expressions.forEach(e => {
       const row = document.createElement("div"); row.className = "expression-item";
       const color = document.createElement("span"); color.className = "expression-color"; color.style.background = e.color;
-      const input = document.createElement("input"); input.value = e.value; input.setAttribute("aria-label", "Function expression");
+      const input = document.createElement("input"); input.value = e.value; input.placeholder = "y = ... or x^2"; input.setAttribute("aria-label", "Function expression"); input.title = "Examples: x^2, y = 2x + 1, 3(x + 2), sin(x)";
       input.addEventListener("input", () => { e.value = input.value; draw(); });
       const remove = document.createElement("button"); remove.className = "remove-expression"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remove expression");
       remove.addEventListener("click", () => { expressions = expressions.filter(x => x.id !== e.id); renderExpressions(); });
@@ -66,7 +70,7 @@
   function resize() { const r=canvas.getBoundingClientRect(), d=window.devicePixelRatio||1; canvas.width=Math.max(1,Math.round(r.width*d)); canvas.height=Math.max(1,Math.round(r.height*d)); ctx.setTransform(d,0,0,d,0,0); draw(); }
   function draw() {
     const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-    ctx.clearRect(0,0,w,h);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()==="#f2f3f8"?"#fafbfe":"#14171d";ctx.fillRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h);ctx.fillStyle=document.documentElement.classList.contains("light")?"#ffffff":"#171717";ctx.fillRect(0,0,w,h);
     const ox=w/2-origin.x*scale, oy=h/2+origin.y*scale;
     ctx.lineWidth=1;ctx.strokeStyle=document.documentElement.classList.contains("light")?"#e7e9f0":"#252a34";
     const step=scale>=75?1:scale>=30?2:scale>=14?5:10;
@@ -78,7 +82,7 @@
     ctx.fillStyle=document.documentElement.classList.contains("light")?"#667085":"#929bad";ctx.font="10px ui-monospace,monospace";
     for(let x=Math.ceil((-ox)/(step*scale))*step;x*scale+ox<w/1;x+=step){if(x*scale+ox>=0)ctx.fillText(String(x),x*scale+ox+3,Math.min(h-5,Math.max(12,oy+13)));}
     for(let y=Math.ceil((-oy)/(step*scale))*step;y*scale+oy<h;y+=step){if(y*scale+oy>=0)ctx.fillText(String(-y),Math.min(w-18,Math.max(4,ox+5)),y*scale+oy-4);}
-    expressions.forEach(e=>{ctx.beginPath();ctx.strokeStyle=e.color;ctx.lineWidth=2.2;let started=false;for(let px=0;px<w;px+=2){const x=(px-ox)/scale;let y;try{y=parse(e.value,x);}catch{started=false;continue;}const py=oy-y*scale;if(!Number.isFinite(py)||Math.abs(py)>h*5){started=false;continue;}if(!started){ctx.moveTo(px,py);started=true;}else ctx.lineTo(px,py);}ctx.stroke();});
+    expressions.forEach(e=>{const source=graphSource(e.value);if(!source)return;ctx.beginPath();ctx.strokeStyle=e.color;ctx.lineWidth=2.2;let started=false;for(let px=0;px<w;px+=2){const x=(px-ox)/scale;let y;try{y=parse(source,x);}catch{started=false;continue;}const py=oy-y*scale;if(!Number.isFinite(py)||Math.abs(py)>h*5){started=false;continue;}if(!started){ctx.moveTo(px,py);started=true;}else ctx.lineTo(px,py);}ctx.stroke();});
   }
   function addCalc(value){calc+=value;$("#calcExpression").textContent=calc||"0";$("#calcResult").textContent=""; }
   function calculate(){try{const v=parse(calc.replace(/×/g,"*").replace(/÷/g,"/"));$("#calcResult").textContent=Number.isFinite(v)?String(Number(v.toFixed(10))):"Undefined";}catch(e){$("#calcResult").textContent=e.message;}}
